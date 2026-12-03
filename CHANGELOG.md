@@ -13,6 +13,7 @@ Fixed:
 - Fix memory leak in `RealTreehouseApp.close`
 - Fix Dp not accepting negative values (e.g. Modifier.offset(-10.dp))
 - Fix Dp<->RedwoodDp conversion was inverted
+- Fix uncaught exceptions while loading Treehouse code crashing the process (fatal on iOS): failures in code-updates collection are reported to `EventListener.uncaughtException` and leave the app crashed until `start()` or `restart()`; a load that finishes after `TreehouseApp.close()`, or whose session can't be created, closes its `Zipline` instead of leaking it or throwing.
 
 These leaks affected some Treehouse-based screens and prevented UI components and their associated memory from being released after dismissal.
 

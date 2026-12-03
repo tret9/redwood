@@ -24,12 +24,16 @@ import app.cash.zipline.loader.LoaderEventListener
 import app.cash.zipline.loader.ManifestVerifier
 import app.cash.zipline.loader.ZiplineHttpClient
 import app.cash.zipline.loader.ZiplineLoader
+import kotlin.concurrent.Volatile
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import okio.FileSystem
 import okio.Path
@@ -65,13 +69,22 @@ internal class RealTreehouseApp<A : AppService> private constructor(
           }
 
           is LoadResult.Success -> {
-            createCodeSession(loadResult.zipline)
+            createCodeSessionOrNull(loadResult.zipline)
           }
         }
       }
     }
+
+    override fun codeUpdatesFailed(
+      eventListenerFactory: EventListener.Factory,
+      exception: Throwable,
+    ) {
+      eventListenerFactory.create(this@RealTreehouseApp, null).uncaughtException(exception)
+    }
   }
 
+  /** Written on [TreehouseDispatchers.ui] by [close]; also read on [TreehouseDispatchers.zipline]. */
+  @Volatile
   private var spec: Spec<A>? = spec
 
   override val name: String = spec.name
@@ -141,18 +154,51 @@ internal class RealTreehouseApp<A : AppService> private constructor(
       }
     }
 
+    // The loader closes a Zipline that fails to load, but not one whose result can't be delivered
+    // because collection was cancelled. Close that one here. Confined to TreehouseDispatchers.zipline.
+    var undelivered: Zipline? = null
     return loader.load(
       applicationName = spec.name,
       manifestUrlFlow = spec.manifestUrl,
       serializersModule = spec.serializersModule,
       freshnessChecker = spec.freshnessChecker,
     ) { zipline ->
+      undelivered = zipline
       spec.bindServices(this, zipline)
+    }
+      .onEach { undelivered = null }
+      .onCompletion {
+        undelivered?.close()
+        undelivered = null
+      }
+  }
+
+  /**
+   * Returns null without starting a session if this app was closed while [zipline] loaded, or if
+   * creating the session fails. In both cases [zipline] is closed, and a failure is reported to the
+   * load's event listener as an uncaught exception. Called on [TreehouseDispatchers.zipline].
+   */
+  private fun createCodeSessionOrNull(zipline: Zipline): ZiplineCodeSession<A>? {
+    val spec = spec
+    if (spec == null) {
+      zipline.close()
+      return null
+    }
+    return try {
+      createCodeSession(zipline, spec)
+    } catch (e: CancellationException) {
+      zipline.close()
+      throw e
+    } catch (e: Exception) {
+      zipline.close()
+      (zipline.eventListener as? RealEventPublisher.ZiplineEventListener)
+        ?.eventPublisher
+        ?.onUncaughtException(e)
+      null
     }
   }
 
-  private fun createCodeSession(zipline: Zipline): ZiplineCodeSession<A> {
-    val spec = spec ?: error("closed")
+  private fun createCodeSession(zipline: Zipline, spec: Spec<A>): ZiplineCodeSession<A> {
     val appService = spec.create(zipline)
 
     // Extract the RealEventPublisher() created in ziplineFlow().

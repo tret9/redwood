@@ -16,6 +16,7 @@
 package app.cash.redwood.treehouse
 
 import app.cash.zipline.Zipline
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
@@ -48,6 +49,11 @@ import okio.Closeable
  *  * From `Starting` to `Running` when a `Zipline` finishes loading.
  *  * From `Running` to `Crashed` when a `Zipline` fails.
  *  * From `Running` to `Running` when the `Zipline` is replaced by a hot-reload.
+ *  * From `Starting` to `Crashed` when collecting code updates fails. Code updates are no longer
+ *    collected; `start()` or `restart()` collects them again.
+ *
+ * A failure in code-updates collection never escapes to the process: it is reported through
+ * [codeUpdatesFailed] on the thread where it happened. In `Running`, the running session is kept.
  */
 internal abstract class CodeHost<A : AppService>(
   private val dispatchers: TreehouseDispatchers,
@@ -105,7 +111,7 @@ internal abstract class CodeHost<A : AppService>(
     // Force a restart if we're crashed.
     previous.codeUpdatesScope?.cancel()
 
-    val codeUpdatesScope = newCodeUpdatesScope()
+    val codeUpdatesScope = newCodeUpdatesScope(eventListenerFactory)
     state = State.Starting(codeUpdatesScope)
     codeUpdatesScope.collectCodeUpdates(eventListenerFactory)
   }
@@ -134,7 +140,7 @@ internal abstract class CodeHost<A : AppService>(
     previous.codeSession?.removeListener(codeSessionListener)
     previous.codeSession?.stop()
 
-    val codeUpdatesScope = newCodeUpdatesScope()
+    val codeUpdatesScope = newCodeUpdatesScope(eventListenerFactory)
     state = State.Starting(codeUpdatesScope)
     mutableZipline.value = null
     codeUpdatesScope.collectCodeUpdates(eventListenerFactory)
@@ -154,7 +160,34 @@ internal abstract class CodeHost<A : AppService>(
     eventListenerFactory = null // Break a reference cycle.
   }
 
-  private fun newCodeUpdatesScope() = CoroutineScope(SupervisorJob(appScope.coroutineContext.job))
+  /**
+   * Reports [exception], which escaped code-updates collection, to an event listener from
+   * [eventListenerFactory]. Called on the thread where collection failed.
+   */
+  protected abstract fun codeUpdatesFailed(
+    eventListenerFactory: EventListener.Factory,
+    exception: Throwable,
+  )
+
+  private fun newCodeUpdatesScope(eventListenerFactory: EventListener.Factory): CoroutineScope {
+    lateinit var codeUpdatesScope: CoroutineScope
+    val exceptionHandler = CoroutineExceptionHandler { _, exception ->
+      try {
+        codeUpdatesFailed(eventListenerFactory, exception)
+      } catch (_: Exception) {
+        // A handler that throws terminates the process on Kotlin/Native, which this handler is
+        // here to prevent. Errors still propagate.
+      }
+      appScope.launch(dispatchers.ui) {
+        val current = state
+        if (current is State.Starting && current.codeUpdatesScope === codeUpdatesScope) {
+          state = State.Crashed(codeUpdatesScope)
+        }
+      }
+    }
+    codeUpdatesScope = CoroutineScope(SupervisorJob(appScope.coroutineContext.job) + exceptionHandler)
+    return codeUpdatesScope
+  }
 
   private fun CoroutineScope.collectCodeUpdates(eventListenerFactory: EventListener.Factory) {
     launch(dispatchers.zipline) {

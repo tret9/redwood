@@ -53,6 +53,22 @@ internal class FakeCodeHost(
     return channel.consumeAsFlow()
   }
 
+  /** Thrown by [codeUpdatesFailed] after it logs, like an event listener that throws. */
+  var codeUpdatesFailedException: Exception? = null
+
+  override fun codeUpdatesFailed(
+    eventListenerFactory: EventListener.Factory,
+    exception: Throwable,
+  ) {
+    eventLog += "codeUpdatesFailed(${exception.message})"
+    codeUpdatesFailedException?.let { throw it }
+  }
+
+  /** Makes the current code-updates collection fail with [exception]. */
+  fun failCodeUpdates(exception: Throwable) {
+    codeSessions!!.close(exception)
+  }
+
   suspend fun startCodeSession(name: String): CodeSession<FakeAppService> {
     val result = FakeCodeSession(dispatchers, eventPublisher, appScope, json, eventLog, name)
     codeSessions!!.send(result)
