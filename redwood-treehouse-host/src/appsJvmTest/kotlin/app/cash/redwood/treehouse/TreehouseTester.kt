@@ -16,6 +16,7 @@
 package app.cash.redwood.treehouse
 
 import app.cash.redwood.leaks.LeakDetector
+import app.cash.redwood.protocol.host.HostProtocol
 import app.cash.zipline.Zipline
 import app.cash.zipline.loader.LoaderEventListener
 import app.cash.zipline.loader.ManifestVerifier
@@ -48,6 +49,8 @@ internal class TreehouseTester(
   var hostApi = FakeHostApi()
 
   var eventListenerFactory: EventListener.Factory = FakeEventListener.Factory(eventLog)
+
+  var hostProtocolFactory: HostProtocol.Factory = TestSchemaHostProtocol
 
   private val manifestUrl = MutableStateFlow("http://example.com/manifest.zipline.json")
 
@@ -99,7 +102,7 @@ internal class TreehouseTester(
     override fun create(scope: CoroutineScope, dispatchers: TreehouseDispatchers) = frameClock
   }
 
-  private val treehouseAppFactory = RealTreehouseApp.Factory(
+  private fun treehouseAppFactory() = RealTreehouseApp.Factory(
     platform = platform,
     httpClient = httpClient,
     frameClockFactory = frameClockFactory,
@@ -113,7 +116,7 @@ internal class TreehouseTester(
     loaderEventListener = LoaderEventListener.None,
     stateStore = MemoryStateStore(),
     leakDetector = LeakDetector.none(),
-    hostProtocolFactory = TestSchemaHostProtocol,
+    hostProtocolFactory = hostProtocolFactory,
   )
 
   val openTreehouseDispatchersCount: Int
@@ -140,7 +143,7 @@ internal class TreehouseTester(
   }
 
   fun loadApp(): TreehouseApp<TestAppPresenter> {
-    return treehouseAppFactory.create(
+    return treehouseAppFactory().create(
       appScope = testScope,
       spec = spec,
       eventListenerFactory = eventListenerFactory,

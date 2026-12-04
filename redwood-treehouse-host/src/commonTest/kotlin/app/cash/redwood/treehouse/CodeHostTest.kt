@@ -295,6 +295,71 @@ class CodeHostTest {
     content.unbind()
   }
 
+  /** A failure in code-updates collection is reported, and restart() collects again. */
+  @Test
+  fun start_codeUpdatesFail_restart_session_stop() = runTest {
+    val content = treehouseAppContent()
+    val view1 = treehouseView("view1")
+    content.bind(view1)
+    content.awaitInitialCodeLoading()
+
+    codeHost.start()
+    eventLog.takeEvent("codeHostUpdates1.collect()")
+    codeHost.failCodeUpdates(Exception("load failed"))
+    eventLog.takeEventsInAnyOrder(
+      "codeHostUpdates1.close()",
+      "codeUpdatesFailed(load failed)",
+    )
+
+    // restart() is a no-op while Starting, so collecting again shows the host is Crashed.
+    codeHost.restart()
+    eventLog.takeEvent("codeHostUpdates2.collect()")
+    codeHost.startCodeSession("codeSessionA")
+    eventLog.takeEvent("codeSessionA.start()")
+    eventLog.takeEvent("codeSessionA.app.uis[0].start()")
+
+    codeHost.stop()
+    content.awaitCodeDetached()
+    eventLog.takeEvent("codeHostUpdates2.close()")
+    eventLog.takeEvent("codeSessionA.app.uis[0].close()")
+    eventLog.takeEvent("codeSessionA.stop()")
+
+    content.unbind()
+  }
+
+  /** An event listener that throws while a failure is reported doesn't escape the handler. */
+  @Test
+  fun start_codeUpdatesFail_listenerThrows_restart() = runTest {
+    codeHost.codeUpdatesFailedException = IllegalStateException("listener failed")
+
+    codeHost.start()
+    eventLog.takeEvent("codeHostUpdates1.collect()")
+    codeHost.failCodeUpdates(Exception("load failed"))
+    eventLog.takeEventsInAnyOrder(
+      "codeHostUpdates1.close()",
+      "codeUpdatesFailed(load failed)",
+    )
+
+    codeHost.restart()
+    eventLog.takeEvent("codeHostUpdates2.collect()")
+    codeHost.stop()
+    eventLog.takeEvent("codeHostUpdates2.close()")
+  }
+
+  /** Errors reach the event listener too. */
+  @Test
+  fun start_codeUpdatesFailWithError() = runTest {
+    codeHost.start()
+    eventLog.takeEvent("codeHostUpdates1.collect()")
+    codeHost.failCodeUpdates(AssertionError("out of memory"))
+    eventLog.takeEventsInAnyOrder(
+      "codeHostUpdates1.close()",
+      "codeUpdatesFailed(out of memory)",
+    )
+
+    codeHost.stop()
+  }
+
   private fun treehouseAppContent(): TreehouseAppContent<FakeAppService> {
     return TreehouseAppContent(
       codeHost = codeHost,
