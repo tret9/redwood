@@ -27,6 +27,7 @@ import assertk.assertions.isNull
 import com.example.redwood.testapp.treehouse.HostApi
 import com.example.redwood.testapp.treehouse.TestAppPresenter
 import kotlin.test.Test
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
@@ -39,13 +40,33 @@ class CodeSessionCreationTest {
   @Test
   fun appServiceCreationFails() = runTest {
     val tester = TreehouseTester(this)
-    val spec = RecordingSpec(tester.spec, failCreate = true)
+    val spec = RecordingSpec(tester.spec, createFailure = IllegalStateException("create failed"))
     tester.spec = spec
     val treehouseApp = tester.loadApp()
     tester.content(treehouseApp)
 
     tester.eventLog.takeEvent(
       "test_app.uncaughtException(java.lang.IllegalStateException: create failed)",
+      skipOthers = true,
+    )
+    assertClosed(spec.zipline.await())
+    assertThat(treehouseApp.zipline.value).isNull()
+
+    treehouseApp.stop()
+    treehouseApp.close()
+  }
+
+  /** Creating the session doesn't suspend, so a CancellationException is a failure like any other. */
+  @Test
+  fun appServiceCreationThrowsCancellationException() = runTest {
+    val tester = TreehouseTester(this)
+    val spec = RecordingSpec(tester.spec, createFailure = CancellationException("create cancelled"))
+    tester.spec = spec
+    val treehouseApp = tester.loadApp()
+    tester.content(treehouseApp)
+
+    tester.eventLog.takeEvent(
+      "test_app.uncaughtException(java.util.concurrent.CancellationException: create cancelled)",
       skipOthers = true,
     )
     assertClosed(spec.zipline.await())
@@ -108,7 +129,7 @@ class CodeSessionCreationTest {
   /** Delegates to [delegate], records the loaded [Zipline], and can fail or pause loading. */
   private class RecordingSpec(
     private val delegate: TreehouseApp.Spec<TestAppPresenter>,
-    private val failCreate: Boolean = false,
+    private val createFailure: Exception? = null,
     private val bindServicesGate: CompletableDeferred<Unit>? = null,
   ) : TreehouseApp.Spec<TestAppPresenter>() {
     val zipline = CompletableDeferred<Zipline>()
@@ -130,7 +151,7 @@ class CodeSessionCreationTest {
 
     override fun create(zipline: Zipline): TestAppPresenter {
       createCount++
-      check(!failCreate) { "create failed" }
+      createFailure?.let { throw it }
       return delegate.create(zipline)
     }
   }

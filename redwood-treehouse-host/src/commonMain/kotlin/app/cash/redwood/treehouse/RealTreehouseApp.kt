@@ -25,7 +25,6 @@ import app.cash.zipline.loader.ManifestVerifier
 import app.cash.zipline.loader.ZiplineHttpClient
 import app.cash.zipline.loader.ZiplineLoader
 import kotlin.concurrent.Volatile
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -184,11 +183,10 @@ internal class RealTreehouseApp<A : AppService> private constructor(
       zipline.close()
       return null
     }
+    // This doesn't suspend, so a CancellationException here is a failure to create the session,
+    // not a cancellation of the caller: it is reported like any other failure.
     return try {
       createCodeSession(zipline, spec)
-    } catch (e: CancellationException) {
-      zipline.close()
-      throw e
     } catch (e: Exception) {
       zipline.close()
       (zipline.eventListener as? RealEventPublisher.ZiplineEventListener)
