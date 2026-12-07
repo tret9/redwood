@@ -28,12 +28,14 @@ import kotlin.concurrent.Volatile
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import okio.FileSystem
 import okio.Path
 
@@ -232,8 +234,12 @@ internal class RealTreehouseApp<A : AppService> private constructor(
     stop()
     appScope.launch(dispatchers.ui, start = CoroutineStart.ATOMIC) {
       try {
-        // Await zipline closure that must be done on dispatchers.zipline
-        session?.ziplineStopJob?.join()
+        // Ziplines must be closed on dispatchers.zipline, even if appScope is canceled. Await the
+        // one that was loading, then the one that was running.
+        withContext(NonCancellable) {
+          codeHost.awaitCodeUpdatesStopped()
+          session?.ziplineStopJob?.join()
+        }
       } finally {
         dispatchers.close()
       }
