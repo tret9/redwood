@@ -18,12 +18,14 @@ package app.cash.redwood.treehouse
 import app.cash.zipline.Zipline
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.job
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import okio.Closeable
 
@@ -93,6 +95,12 @@ internal abstract class CodeHost<A : AppService>(
   val codeSession: CodeSession<A>?
     get() = state.codeSession
 
+  /**
+   * Code-updates jobs that may still be running, including canceled ones. Confined to
+   * [TreehouseDispatchers.ui].
+   */
+  private var codeUpdatesJobs = listOf<Job>()
+
   private var eventListenerFactory: EventListener.Factory? = eventListenerFactory
 
   /** Returns a flow that emits a new [CodeSession] each time we should load fresh code. */
@@ -161,6 +169,16 @@ internal abstract class CodeHost<A : AppService>(
   }
 
   /**
+   * Suspends until code updates canceled by [stop] or [restart] are no longer collected. Until then
+   * they need [TreehouseDispatchers.zipline] to close a `Zipline` that was loading.
+   */
+  suspend fun awaitCodeUpdatesStopped() {
+    dispatchers.checkUi()
+    codeUpdatesJobs.joinAll()
+    codeUpdatesJobs = listOf()
+  }
+
+  /**
    * Reports [exception], which escaped code-updates collection, to an event listener from
    * [eventListenerFactory]. Called on the thread where collection failed.
    */
@@ -186,6 +204,7 @@ internal abstract class CodeHost<A : AppService>(
       }
     }
     codeUpdatesScope = CoroutineScope(SupervisorJob(appScope.coroutineContext.job) + exceptionHandler)
+    codeUpdatesJobs = codeUpdatesJobs.filter { !it.isCompleted } + codeUpdatesScope.coroutineContext.job
     return codeUpdatesScope
   }
 

@@ -11,6 +11,7 @@ Fixed:
 - Fix memory leaks in UIView layout components (`UIViewBox`, `UIViewFlexContainer`, `RedwoodUIView`)
 - Fix memory leak in `HostProtocolAdapter`
 - Fix memory leak in `RealTreehouseApp.close`
+- Fix `TreehouseApp.close()` during a code load leaking the `Zipline` on iOS, and closing it off the Zipline thread on Android.
 - Fix Dp not accepting negative values (e.g. Modifier.offset(-10.dp))
 - Fix Dp<->RedwoodDp conversion was inverted
 - Fix uncaught exceptions while loading Treehouse code crashing the process (fatal on iOS): failures in code-updates collection are reported to `EventListener.uncaughtException` and leave the app crashed until `start()` or `restart()`; a load that finishes after `TreehouseApp.close()`, or whose session can't be created, closes its `Zipline` instead of leaking it or throwing.
