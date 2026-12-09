@@ -377,6 +377,9 @@ final fun generated_bridges/app_cash_redwood_ui_Dp_toKotlin(kotlinx.cinterop/CPo
 // Targets: [ios]
 final fun generated_bridges/app_cash_redwood_ui_Margin_toKotlin(kotlinx.cinterop/CPointer<out kotlinx.cinterop/CPointed>?, kotlin/Int): kotlinx.cinterop/CPointer<out kotlinx.cinterop/CPointed>? // generated_bridges/app_cash_redwood_ui_Margin_toKotlin|app_cash_redwood_ui_Margin_toKotlin(kotlinx.cinterop.CPointer<out|kotlinx.cinterop.CPointed>?;kotlin.Int){}[0]
 
+// Targets: [ios]
+final fun generated_bridges/app_cash_redwood_ui_Size_toKotlin(kotlinx.cinterop/CPointer<out kotlinx.cinterop/CPointed>?, kotlin/Int): kotlinx.cinterop/CPointer<out kotlinx.cinterop/CPointed>? // generated_bridges/app_cash_redwood_ui_Size_toKotlin|app_cash_redwood_ui_Size_toKotlin(kotlinx.cinterop.CPointer<out|kotlinx.cinterop.CPointed>?;kotlin.Int){}[0]
+
 // Targets: [js]
 final class app.cash.redwood.ui/Size { // app.cash.redwood.ui/Size|null[0]
     constructor <init>(app.cash.redwood.ui/Dp, app.cash.redwood.ui/Dp) // app.cash.redwood.ui/Size.<init>|<init>(app.cash.redwood.ui.Dp;app.cash.redwood.ui.Dp){}[0]
@@ -459,4 +462,4 @@ final value class app.cash.redwood.ui/Dp : kotlin/Comparable<app.cash.redwood.ui
 }
 
 // Targets: [js]
-final fun app.cash.redwood/__bridgeWarmUpHost2Js(): kotlin/Boolean // app.cash.redwood/__bridgeWarmUpHost2Js|__bridgeWarmUpHost2Js(){}[0]
+final fun app.cash.redwood/__bridgeWarmUpHost2Jsio_github_tret9_redwood__ffffffffa347a902(): kotlin/Boolean // app.cash.redwood/__bridgeWarmUpHost2Jsio_github_tret9_redwood__ffffffffa347a902|__bridgeWarmUpHost2Jsio_github_tret9_redwood__ffffffffa347a902(){}[0]
