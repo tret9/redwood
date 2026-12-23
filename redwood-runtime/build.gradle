@@ -41,6 +41,17 @@ android {
   namespace = 'app.cash.redwood.runtime'
 }
 
+def bridgeProguardRules = layout.buildDirectory.file('generated/bridge/c/bridge-proguard-rules.pro')
+androidComponents {
+  onVariants(selector().all()) { variant ->
+    // The JVM jar ships the generated bridge rules under META-INF/proguard; the AAR doesn't
+    // package jvmMain resources, so embed the same rules as consumer rules.
+    variant.consumerProguardFiles.add(
+      tasks.named('compileKotlinJvm').map { bridgeProguardRules.get() }
+    )
+  }
+}
+
 tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile).configureEach {
   compilerOptions.freeCompilerArgs.addAll(
     '-P', "plugin:app.cash.zipline.bridge.kotlin:cOutputDir=${buildDir}/generated/bridge/c",
