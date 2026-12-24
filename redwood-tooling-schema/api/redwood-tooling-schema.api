@@ -88,6 +88,7 @@ public abstract interface class app/cash/redwood/tooling/schema/Modifier {
 }
 
 public abstract interface class app/cash/redwood/tooling/schema/Modifier$Property {
+	public abstract fun getAnnotations ()Ljava/util/List;
 	public abstract fun getDefaultExpression ()Ljava/lang/String;
 	public abstract fun getDeprecation ()Lapp/cash/redwood/tooling/schema/Deprecation;
 	public abstract fun getDocumentation ()Ljava/lang/String;
@@ -188,6 +189,7 @@ public abstract interface class app/cash/redwood/tooling/schema/Widget$Property 
 }
 
 public abstract interface class app/cash/redwood/tooling/schema/Widget$Trait {
+	public abstract fun getAnnotations ()Ljava/util/List;
 	public abstract fun getDefaultExpression ()Ljava/lang/String;
 	public abstract fun getDeprecation ()Lapp/cash/redwood/tooling/schema/Deprecation;
 	public abstract fun getDocumentation ()Ljava/lang/String;
