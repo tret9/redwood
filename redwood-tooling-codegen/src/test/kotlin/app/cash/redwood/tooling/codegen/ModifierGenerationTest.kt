@@ -101,8 +101,8 @@ class ModifierGenerationTest {
 
   @Schema(
     [
-      AnnotatedModifier::class
-    ]
+      AnnotatedModifier::class,
+    ],
   )
   interface AnnotatedSchema
 
@@ -118,5 +118,30 @@ class ModifierGenerationTest {
     val fileSpec = generateUnscopedModifiers(schema)
     assertThat(fileSpec.toString())
       .contains("@ModifierGenerationTest.TestAnnotation(member = \"TEST-MODIFIER\")")
+  }
+
+  @Schema(
+    [
+      WithDefaults::class,
+    ],
+  )
+  interface DefaultsSchema
+
+  @Modifier(1)
+  data class WithDefaults(
+    val id: Int,
+    val flag: Boolean = true,
+  )
+
+  @Test fun `impl constructors keep property defaults`() {
+    val schema = parseTestSchema(DefaultsSchema::class).schema
+
+    val fileSpec = generateModifierImpls(schema)!!
+    assertThat(fileSpec.toString()).contains(
+      """
+      |  override val id: Int,
+      |  override val flag: Boolean = true,
+      """.trimMargin(),
+    )
   }
 }

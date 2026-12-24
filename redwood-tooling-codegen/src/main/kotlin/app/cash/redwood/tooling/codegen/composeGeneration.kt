@@ -103,6 +103,7 @@ internal fun generateComposable(
               when (trait) {
                 is Property -> {
                   ParameterSpec.builder(trait.name, trait.type.asTypeName())
+                    .maybeAddExtraAnnotations(trait.annotations)
                     .maybeAddKDoc(trait.documentation)
                     .maybeDefaultValue(trait.defaultExpression)
                     .build()
@@ -110,6 +111,7 @@ internal fun generateComposable(
 
                 is Event -> {
                   ParameterSpec.builder(trait.name, trait.lambdaType)
+                    .maybeAddExtraAnnotations(trait.annotations)
                     .maybeAddKDoc(trait.documentation)
                     .maybeDefaultValue(trait.defaultExpression)
                     .build()
@@ -118,6 +120,7 @@ internal fun generateComposable(
                 is Children -> {
                   val scope = trait.scope?.let { ClassName(schema.composePackage(), it.flatName) }
                   ParameterSpec.builder(trait.name, composableLambda(scope))
+                    .maybeAddExtraAnnotations(trait.annotations)
                     .maybeAddKDoc(trait.documentation)
                     .maybeDefaultValue(trait.defaultExpression)
                     .build()
@@ -283,6 +286,7 @@ private fun generateModifierFunction(
 
         addParameter(
           ParameterSpec.builder(property.name, property.type.asTypeName())
+            .maybeAddExtraAnnotations(property.annotations)
             .maybeAddKDoc(property.documentation)
             .maybeDefaultValue(property.defaultExpression)
             .build(),
@@ -313,7 +317,11 @@ private fun generateModifierImpl(
         val primaryConstructor = FunSpec.constructorBuilder()
         for (property in modifier.properties) {
           val propertyType = property.type.asTypeName()
-          primaryConstructor.addParameter(property.name, propertyType)
+          primaryConstructor.addParameter(
+            ParameterSpec.builder(property.name, propertyType)
+              .maybeDefaultValue(property.defaultExpression)
+              .build(),
+          )
           addProperty(
             PropertySpec.builder(property.name, propertyType)
               .addModifiers(OVERRIDE)

@@ -215,32 +215,39 @@ internal fun generateComposeUiBinding(schema: Schema, widget: Widget): FileSpec 
             val stateFactory: MemberName
             val stateDefault: CodeBlock
             val stateType: TypeName
+            // Initialize with the schema default so a widget works even when the live side never sets the
+            // property, e.g. live code built before the property existed.
+            val schemaDefault = trait.defaultExpression?.let { CodeBlock.of("%L", it) }
             when (traitType) {
               INT -> {
                 stateFactory = ComposeRuntime.mutableIntStateOf
-                stateDefault = CodeBlock.of("0")
+                stateDefault = schemaDefault ?: CodeBlock.of("0")
                 stateType = traitType
               }
+
               DOUBLE -> {
                 stateFactory = ComposeRuntime.mutableDoubleStateOf
-                stateDefault = CodeBlock.of("0.0")
+                stateDefault = schemaDefault ?: CodeBlock.of("0.0")
                 stateType = traitType
               }
+
               FLOAT -> {
                 stateFactory = ComposeRuntime.mutableFloatStateOf
-                stateDefault = CodeBlock.of("0f")
+                stateDefault = schemaDefault ?: CodeBlock.of("0f")
                 stateType = traitType
               }
+
               LONG -> {
                 stateFactory = ComposeRuntime.mutableLongStateOf
-                stateDefault = CodeBlock.of("0L")
+                stateDefault = schemaDefault ?: CodeBlock.of("0L")
                 stateType = traitType
               }
+
               else -> {
                 stateFactory = ComposeRuntime.mutableStateOf
-                stateDefault = CodeBlock.of("null")
-                // Always widen to nullable since we need to use it as an uninitialized value.
-                stateType = traitType.copy(nullable = true)
+                stateDefault = schemaDefault ?: CodeBlock.of("null")
+                // Without a default, widen to nullable to use null as an uninitialized value.
+                stateType = if (schemaDefault != null) traitType else traitType.copy(nullable = true)
               }
             }
 

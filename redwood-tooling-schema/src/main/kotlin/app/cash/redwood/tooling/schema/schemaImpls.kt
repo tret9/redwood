@@ -130,6 +130,7 @@ internal data class ParsedProtocolProperty(
   override val name: String,
   override val type: FqType,
   override val defaultExpression: String? = null,
+  override val annotations: List<ParsedAnnotation> = emptyList(),
   override val deprecation: ParsedDeprecation? = null,
   override val documentation: String? = null,
 ) : ProtocolProperty
@@ -142,6 +143,7 @@ internal data class ParsedProtocolEvent(
   override val parameters: List<ParsedParameter> = emptyList(),
   override val isNullable: Boolean,
   override val defaultExpression: String? = null,
+  override val annotations: List<ParsedAnnotation> = emptyList(),
   override val deprecation: ParsedDeprecation? = null,
   override val documentation: String? = null,
 ) : ProtocolEvent
@@ -159,6 +161,7 @@ internal data class ParsedProtocolChildren(
   override val name: String,
   override val scope: FqType? = null,
   override val defaultExpression: String? = null,
+  override val annotations: List<ParsedAnnotation> = emptyList(),
   override val documentation: String? = null,
   override val deprecation: ParsedDeprecation? = null,
 ) : ProtocolChildren
@@ -181,6 +184,7 @@ internal data class ParsedProtocolModifierProperty(
   override val type: FqType,
   override val isSerializable: Boolean,
   override val defaultExpression: String? = null,
+  override val annotations: List<ParsedAnnotation> = emptyList(),
   override val deprecation: ParsedDeprecation? = null,
   override val documentation: String? = null,
 ) : Property

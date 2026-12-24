@@ -450,6 +450,7 @@ private fun FirContext.parseWidget(
       val propertyAnnotation = findPropertyAnnotation(property.annotations)
       val childrenAnnotation = findChildrenAnnotation(property.annotations)
       val defaultExpression = findDefaultExpression(parameter)
+      val annotations = findExtraAnnotations(property.annotations + parameter.annotations)
       val deprecation = findDeprecationAnnotation(property.annotations)
         ?.toDeprecation { "$memberType.$name" }
       val documentation = parameter.source?.findAndParseKDoc()
@@ -474,6 +475,7 @@ private fun FirContext.parseWidget(
             },
             isNullable = type.isMarkedNullable,
             defaultExpression = defaultExpression,
+            annotations = annotations,
             deprecation = deprecation,
           )
         } else {
@@ -483,6 +485,7 @@ private fun FirContext.parseWidget(
             documentation = documentation,
             type = type.toFqType(),
             defaultExpression = defaultExpression,
+            annotations = annotations,
             deprecation = deprecation,
           )
         }
@@ -510,6 +513,7 @@ private fun FirContext.parseWidget(
           documentation = documentation,
           scope = scope?.toFqType(),
           defaultExpression = defaultExpression,
+          annotations = annotations,
           deprecation = deprecation,
         )
       } else {
@@ -629,6 +633,7 @@ private fun FirContext.parseModifier(
         firClass.symbol.declaredProperties(firSession).single { it.name == parameter.name }
 
       val defaultExpression = findDefaultExpression(parameter)
+      val annotations = findExtraAnnotations(property.annotations + parameter.annotations)
       val deprecation = findDeprecationAnnotation(property.annotations)
         ?.toDeprecation { "$memberType.$name" }
       val documentation = parameter.source?.findAndParseKDoc()
@@ -644,6 +649,7 @@ private fun FirContext.parseModifier(
         type = parameterType,
         isSerializable = isSerializable,
         defaultExpression = defaultExpression,
+        annotations = annotations,
         deprecation = deprecation,
       )
     }

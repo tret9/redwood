@@ -866,6 +866,37 @@ class SchemaParserTest {
     assertThat(modifier.properties.single().defaultExpression).isEqualTo("5")
   }
 
+  @Target(AnnotationTarget.PROPERTY, AnnotationTarget.VALUE_PARAMETER)
+  annotation class TraitAnnotation(val version: String)
+
+  @Schema([AnnotatedTraitWidget::class, AnnotatedTraitModifier::class])
+  interface AnnotatedTraitSchema
+
+  @Widget(1)
+  data class AnnotatedTraitWidget(
+    @TraitAnnotation("0.25.0")
+    @Property(1) val flag: Boolean = true,
+  )
+
+  @Modifier(1)
+  data class AnnotatedTraitModifier(
+    @TraitAnnotation("0.25.0")
+    val flag: Boolean = true,
+  )
+
+  @Test fun traitAnnotations() {
+    val schema = parseTestSchema(AnnotatedTraitSchema::class).schema
+
+    val widget = schema.widgets.single()
+    val property = widget.traits.filterIsInstance<PropertyTrait>().single()
+    assertThat(property.annotations.single().arguments).isEqualTo(mapOf("version" to "\"0.25.0\""))
+    assertThat(property.annotations.single().type.toString()).contains("TraitAnnotation")
+
+    val modifier = schema.modifiers.single()
+    assertThat(modifier.properties.single().annotations.single().arguments)
+      .isEqualTo(mapOf("version" to "\"0.25.0\""))
+  }
+
   @Schema([SomeWidget::class, SomeModifier::class])
   interface SchemaTag
 
