@@ -195,7 +195,7 @@ internal fun <T : Documentable.Builder<T>> T.maybeAddKDoc(string: String?) = app
   }
 }
 
-internal fun FunSpec.Builder.maybeAddExtraAnnotations(annotations: List<Annotated>) = apply {
+internal fun <T : Annotatable.Builder<T>> T.maybeAddExtraAnnotations(annotations: List<Annotated>) = apply {
   for (annotation in annotations) {
     val spec = AnnotationSpec.builder(annotation.type.asClassName())
 

@@ -292,11 +292,14 @@ internal data class ApiWidgetProperty(
   override val tag: Int,
   override val name: String,
   val type: String,
+  @EncodeDefault(NEVER)
+  val annotations: List<ApiAnnotation> = emptyList(),
 ) : ApiWidgetTrait {
   constructor(property: ProtocolProperty) : this(
     tag = property.tag,
     name = property.name,
     type = property.type.toString(),
+    annotations = property.annotations.map { ApiAnnotation(it) },
   )
 }
 
@@ -310,12 +313,15 @@ internal data class ApiWidgetEvent(
   val params: String = "",
   @EncodeDefault(NEVER)
   val nullable: Boolean = false,
+  @EncodeDefault(NEVER)
+  val annotations: List<ApiAnnotation> = emptyList(),
 ) : ApiWidgetTrait {
   constructor(event: ProtocolEvent) : this(
     tag = event.tag,
     name = event.name,
     params = event.parameters.joinToString(",") { it.type.toString() },
     nullable = event.isNullable,
+    annotations = event.annotations.map { ApiAnnotation(it) },
   )
 }
 
@@ -324,10 +330,13 @@ internal data class ApiWidgetEvent(
 internal data class ApiWidgetChildren(
   override val tag: Int,
   override val name: String,
+  @EncodeDefault(NEVER)
+  val annotations: List<ApiAnnotation> = emptyList(),
 ) : ApiWidgetTrait {
   constructor(children: ProtocolChildren) : this(
     tag = children.tag,
     name = children.name,
+    annotations = children.annotations.map { ApiAnnotation(it) },
   )
 }
 
@@ -337,13 +346,13 @@ internal data class ApiModifier(
   val tag: Int,
   val type: String,
   val properties: List<ApiModifierProperty> = emptyList(),
-  val annotations: List<ApiAnnotation> = emptyList()
+  val annotations: List<ApiAnnotation> = emptyList(),
 ) {
   constructor(modifier: ProtocolModifier) : this(
     tag = modifier.tag,
     type = modifier.type.toString(),
     properties = modifier.properties.map(::ApiModifierProperty).sortedBy(ApiModifierProperty::name),
-    annotations = modifier.annotations.map { ApiAnnotation(it) }
+    annotations = modifier.annotations.map { ApiAnnotation(it) },
   )
 }
 
@@ -352,10 +361,13 @@ internal data class ApiModifier(
 internal data class ApiModifierProperty(
   val name: String,
   val type: String,
+  @EncodeDefault(NEVER)
+  val annotations: List<ApiAnnotation> = emptyList(),
 ) {
   constructor(property: Modifier.Property) : this(
     name = property.name,
     type = property.type.toString(),
+    annotations = property.annotations.map { ApiAnnotation(it) },
   )
 }
 

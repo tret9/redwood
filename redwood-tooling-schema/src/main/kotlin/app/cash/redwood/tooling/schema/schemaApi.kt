@@ -80,6 +80,8 @@ public interface Widget {
     public val documentation: String?
     public val defaultExpression: String?
 
+    public val annotations: List<Annotated>
+
     /** Non-null if this trait is deprecated. */
     public val deprecation: Deprecation?
   }
@@ -127,6 +129,8 @@ public interface Modifier {
     public val type: FqType
     public val isSerializable: Boolean
     public val defaultExpression: String?
+
+    public val annotations: List<Annotated>
 
     /** Non-null if this property is deprecated. */
     public val deprecation: Deprecation?

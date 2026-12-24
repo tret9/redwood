@@ -3,6 +3,7 @@
 ## Unreleased
 
 New:
+- Schema `@Widget` and `@Modifier` properties can now carry annotations. They are preserved in the schema JSON and emitted on generated `@Composable` and `Modifier` extension function parameters.
 - Schema `@Modifier`s can now set `internalModifier = true` to have their generated `Modifier` extension functions generated as internal. This can be used to hide modifier functions that should no longer be used, or to expose a public overload that wraps the internal one, for example.
 - Support Dp maths.
 - Schema `@Widget`s can now set `noComposable = true` to skip generating their `@Composable` function entirely. This is useful when the generated signature (such as the position of the `modifier` parameter) doesn't match the desired public API, allowing you to write your own function without an extra delegation call or a clashing overload in the generating module.
@@ -15,6 +16,8 @@ Fixed:
 - Fix Dp not accepting negative values (e.g. Modifier.offset(-10.dp))
 - Fix Dp<->RedwoodDp conversion was inverted
 - Fix uncaught exceptions while loading Treehouse code crashing the process (fatal on iOS): failures in code-updates collection are reported to `EventListener.uncaughtException` and leave the app crashed until `start()` or `restart()`; a load that finishes after `TreehouseApp.close()`, or whose session can't be created, closes its `Zipline` instead of leaking it or throwing.
+- Fix codegen-ed `Modifier` not using default values for it's arguments.
+- Fix backward compatibility for new host with old live, when new arguments with default values were added. Otherwise, it crashes with `null cannot be cast to non-null type` due to un-initialized property.
 
 These leaks affected some Treehouse-based screens and prevented UI components and their associated memory from being released after dismissal.
 
