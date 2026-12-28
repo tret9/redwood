@@ -27,6 +27,7 @@ import app.cash.zipline.CallResult
 import app.cash.zipline.Zipline
 import app.cash.zipline.ZiplineManifest
 import app.cash.zipline.ZiplineService
+import kotlin.concurrent.Volatile
 
 internal class RealEventPublisher(
   listener: EventListener,
@@ -34,10 +35,30 @@ internal class RealEventPublisher(
   /** Non-null until this publisher is closed. */
   private var listener: EventListener? = listener
 
+  /** Written on the zipline thread once a session is created for this publisher's load. */
+  @Volatile
+  var codeSession: ZiplineCodeSession<*>? = null
+
+  /**
+   * Receives uncaught exceptions escaping a [Zipline] instance's internal scope. Set by the app
+   * that owns the load; when unset, the exception is reported to [listener] directly.
+   */
+  @Volatile
+  var ziplineUncaughtExceptionHandler: ((Zipline, Throwable) -> Unit)? = null
+
   override val ziplineEventListener: app.cash.zipline.EventListener = ZiplineEventListener()
 
   inner class ZiplineEventListener : app.cash.zipline.EventListener() {
     val eventPublisher = this@RealEventPublisher
+
+    override fun uncaughtException(zipline: Zipline, exception: Throwable) {
+      val handler = ziplineUncaughtExceptionHandler
+      if (handler != null) {
+        handler(zipline, exception)
+      } else {
+        eventPublisher.onUncaughtException(exception)
+      }
+    }
 
     override fun applicationLoadStart(
       applicationName: String,
@@ -211,7 +232,7 @@ internal class RealEventPublisher(
   }
 
   override fun onUncaughtException(exception: Throwable) {
-    listener!!.uncaughtException(exception)
+    listener?.uncaughtException(exception)
   }
 
   override fun close() {

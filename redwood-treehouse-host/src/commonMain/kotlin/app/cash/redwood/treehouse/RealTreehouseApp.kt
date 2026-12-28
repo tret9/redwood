@@ -137,7 +137,21 @@ internal class RealTreehouseApp<A : AppService> private constructor(
     // Adapt [EventListener.Factory] to a [ZiplineEventListener.Factory]
     val ziplineEventListenerFactory = ZiplineEventListener.Factory { _, manifestUrl ->
       val eventListener = eventListenerFactory.create(this@RealTreehouseApp, manifestUrl)
-      RealEventPublisher(eventListener).ziplineEventListener
+      val eventPublisher = RealEventPublisher(eventListener)
+      eventPublisher.ziplineUncaughtExceptionHandler = { zipline, exception ->
+        val session = eventPublisher.codeSession
+        if (session != null && session.zipline === zipline) {
+          session.handleUncaughtException(exception)
+        } else {
+          // No session is running yet: report the failure and stop the engine so it cannot keep
+          // executing after its scope died.
+          eventPublisher.onUncaughtException(exception)
+          appScope.launch(dispatchers.zipline, start = CoroutineStart.ATOMIC) {
+            zipline.close()
+          }
+        }
+      }
+      eventPublisher.ziplineEventListener
     }
     loader = loader.withEventListenerFactory(ziplineEventListenerFactory)
 
@@ -219,7 +233,9 @@ internal class RealTreehouseApp<A : AppService> private constructor(
       appScope = appScope,
       leakDetector = leakDetector,
       hostProtocol = hostProtocol,
-    )
+    ).also {
+      eventPublisher.codeSession = it
+    }
   }
 
   override fun close() {
